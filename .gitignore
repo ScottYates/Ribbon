@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+node_modules/
+.pytest_cache/
+/build/
+*.db
+*.db-*
+/tests/e2e/out/
