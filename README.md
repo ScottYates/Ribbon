@@ -4,12 +4,16 @@ Bookmark sync for Chrome and Firefox through your own server, with backups and u
 
 ## Install
 
-Put this repository on GitHub (or copy the folder to the server), then run one of:
+On the server:
 
 ```
-sudo yunohost app install https://github.com/YOU/ribbon_ynh
-sudo yunohost app install /path/to/ribbon_ynh
+git clone https://github.com/ScottYates/Ribbon ribbon_ynh
+sudo yunohost app install ./ribbon_ynh
 ```
+
+To upgrade later, run `git -C ribbon_ynh pull`, then `sudo yunohost app upgrade ribbon -f ./ribbon_ynh`.
+
+YunoHost installs straight from a web address only when the repository name ends in `_ynh`, which is why these steps clone it first.
 
 Open the app from the YunoHost portal, go to **Browsers** and choose **Connect a browser**. The page has the extension files and a pairing link that works once, for ten minutes.
 
