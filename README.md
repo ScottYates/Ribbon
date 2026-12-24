@@ -4,16 +4,19 @@ Bookmark sync for Chrome and Firefox through your own server, with backups and u
 
 ## Install
 
-On the server:
+On the server, run this, or paste the same address into the web admin under *Applications > Install > Install custom app*:
 
 ```
-git clone https://github.com/ScottYates/Ribbon ribbon_ynh
-sudo yunohost app install ./ribbon_ynh
+sudo yunohost app install https://github.com/ScottYates/Ribbon/tree/main_ynh
 ```
 
-To upgrade later, run `git -C ribbon_ynh pull`, then `sudo yunohost app upgrade ribbon -f ./ribbon_ynh`.
+To upgrade later:
 
-YunoHost installs straight from a web address only when the repository name ends in `_ynh`, which is why these steps clone it first.
+```
+sudo yunohost app upgrade ribbon -u https://github.com/ScottYates/Ribbon/tree/main_ynh
+```
+
+YunoHost only accepts addresses that end in `_ynh`, so use the full address with the branch. `main_ynh` is a copy of `main` that servers install from (see Releases below).
 
 Open the app from the YunoHost portal, go to **Browsers** and choose **Connect a browser**. The page has the extension files and a pairing link that works once, for ten minutes.
 
@@ -23,7 +26,7 @@ Open the app from the YunoHost portal, go to **Browsers** and choose **Connect a
 
 1. Create a key at <https://addons.mozilla.org/developers/addon/api/key/>.
 2. Run `WEB_EXT_API_KEY=... WEB_EXT_API_SECRET=... extension/sign-firefox.sh` on any computer with Node.js and Python.
-3. Commit the changed file in `server/extensions` and upgrade the app on the server.
+3. Commit the changed file in `server/extensions`, publish it (see Releases) and upgrade the app on the server.
 
 To try it without signing, open `about:debugging`, choose *This Firefox*, then *Load Temporary Add-on*. It is removed when Firefox closes.
 
@@ -75,3 +78,11 @@ RIBBON_DISPOSABLE=1 tests/package/lifecycle.sh YUNOHOST_SRC # package scripts, t
 Run the server alone with `cd server && RIBBON_DB=/tmp/r.db RIBBON_DEV_USER=me RIBBON_ADMIN=me python3 -m flask --app ribbon.app run`. `RIBBON_DEV_USER` turns off sign-in; never set it on a real server.
 
 The version is in `extension/package.json`, `server/ribbon/__init__.py` and `manifest.toml`.
+
+## Releases
+
+Servers install the `main_ynh` branch. After committing to `main`, publish both together:
+
+```
+git push origin main main:main_ynh
+```
