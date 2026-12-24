@@ -212,6 +212,12 @@ export class Engine {
     const make = async (id, b) => {
       const parentId = await localFolder(b.p);
       if (b.y === "separator" && !this.browser.separators) { b.x = 1; b.l = null; return; }
+      if (b.y === "folder") {
+        // Said before it happens: after a crash, a folder that is neither synced
+        // nor listed here must be this one, whatever it is called by then.
+        const others = [...nodes.values()].filter((x) => x.type === "folder" && !(S.base[sidOf.get(x.id)] && !S.base[sidOf.get(x.id)].n));
+        await this.store.set("making", { id, others: others.map((x) => x.id) });
+      }
       let node;
       try {
         node = await this.browser.create({ parentId, type: b.y, title: b.t, url: b.u });
@@ -431,6 +437,7 @@ export class Engine {
   /** Apply with a journal, so that a stopped browser finishes the job next time. */
   async applyJournaled(S, items, rev, opts = {}, then = null) {
     await this.store.set("made", []);
+    await this.store.remove("making");
     S.journal = { items, rev, opts, then };
     await this.save(S);
     return this.finish(S);
@@ -467,6 +474,17 @@ export class Engine {
       delete S.base[id].miss;
     }
     const mapped = new Set(Object.values(S.base).map((b) => b.l));
+    const making = await this.store.get("making");
+    if (making && !L.nodes.has(S.base[making.id]?.l) && (S.base[making.id] || byId.has(making.id))) {
+      const tops = new Set(Object.values(L.roots));
+      const c = [...L.nodes.values()].find((x) => x.type === "folder" && !tops.has(x.id) && !mapped.has(x.id) && !making.others.includes(x.id));
+      if (c) {
+        const i = byId.get(making.id), b = S.base[making.id] || { y: i.type, p: i.parent, t: i.title, u: null, k: i.pos };
+        S.base[making.id] = { ...b, l: c.id, lt: b.t, lu: null };
+        delete S.base[making.id].miss;
+        mapped.add(c.id);
+      }
+    }
     const waiting = new Map();
     for (const i of S.journal.items) {
       const b = S.base[i.id];
