@@ -2,3 +2,4 @@
 - YunoHost backups include a clean copy of this database. After a restore, connected browsers merge again, so bookmarks added since the backup are kept.
 - Log: `journalctl -u __APP__`
 - After changing the app's address, connect each browser again from the **Browsers** section.
+- Updates can appear in the web admin like those of other apps. See "Updates in the web admin" in the README: https://github.com/ScottYates/Ribbon

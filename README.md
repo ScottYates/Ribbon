@@ -10,11 +10,26 @@ On the server, run this, or paste the same address into the web admin under *App
 sudo yunohost app install https://github.com/ScottYates/Ribbon/tree/main_ynh
 ```
 
-To upgrade later:
+### Updates in the web admin
+
+YunoHost shows updates only for apps in a catalog it knows. This repository has its own small catalog. Add it once:
+
+```
+sudo bash -c 'F=/etc/yunohost/apps_catalog.yml
+[ -s $F ] || printf "%s\n" "- id: default" "  url: https://apps.yunohost.org/default" > $F
+grep -q "id: ribbon" $F || printf "%s\n" "- id: ribbon" "  url: https://raw.githubusercontent.com/ScottYates/Ribbon/main_ynh/catalog" >> $F
+yunohost tools update apps'
+```
+
+From then on, new versions appear under *Update* in the web admin, next to your other apps. This lets the repository offer code that runs as root on your server, as any YunoHost app does, so add it only if you trust the repository. To undo it, remove the two `ribbon` lines from that file.
+
+Without the catalog, upgrade from the command line:
 
 ```
 sudo yunohost app upgrade ribbon -u https://github.com/ScottYates/Ribbon/tree/main_ynh
 ```
+
+Updating the server does not update the extension in your browsers. When a release changes the extension, download it again from the **Browsers** page.
 
 YunoHost only accepts addresses that end in `_ynh`, so use the full address with the branch. `main_ynh` is a copy of `main` that servers install from (see Releases below).
 
@@ -82,8 +97,4 @@ The version is in `extension/package.json`, `server/ribbon/__init__.py` and `man
 
 ## Releases
 
-Servers install the `main_ynh` branch. After committing to `main`, publish both together:
-
-```
-git push origin main main:main_ynh
-```
+Raise the version in `manifest.toml`, commit, then run `./release.sh`. It updates the catalog and pushes `main` and `main_ynh` together. Servers only offer an update when the version is higher.
