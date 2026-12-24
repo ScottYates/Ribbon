@@ -77,7 +77,7 @@ export class Engine {
     for (const [id, b] of Object.entries(S.base)) {
       if (b.l == null) continue;
       if (L.nodes.has(b.l)) known.set(b.l, id);
-      else if (b.n) delete S.base[id];
+      else if (b.n || b.d) delete S.base[id];     // the server does not have it either
     }
     const items = new Map(), order = new Map();
     const walk = (localId, id) => {
@@ -184,7 +184,12 @@ export class Engine {
     const dirty = new Set(exact || opts.order === "server" ? loc.order.keys() : []);
     const stats = { added: 0, changed: 0, removed: 0 };
     let writes = 0;
-    const checkpoint = async () => { if (++writes % SAVE_EVERY === 0) await this.save(S); };
+    const made = (await this.store.get("made")) || [];
+    const checkpoint = async () => {
+      if (++writes % SAVE_EVERY) return;
+      await this.save(S);
+      made.length = 0;
+    };
 
     const localRoot = async (r) => {
       if (L.roots[r]) return L.roots[r];
@@ -207,21 +212,24 @@ export class Engine {
     const make = async (id, b) => {
       const parentId = await localFolder(b.p);
       if (b.y === "separator" && !this.browser.separators) { b.x = 1; b.l = null; return; }
-      let made;
+      let node;
       try {
-        made = await this.browser.create({ parentId, type: b.y, title: b.t, url: b.u });
+        node = await this.browser.create({ parentId, type: b.y, title: b.t, url: b.u });
       } catch (e) {
         if (b.y === "folder") throw e;
         b.x = 1;
         b.l = null;
         return;
       }
-      Object.assign(b, { l: made.id, lt: b.y === "separator" ? "" : made.title, lu: made.url });
+      Object.assign(b, { l: node.id, lt: b.y === "separator" ? "" : node.title, lu: node.url });
       delete b.x;
       delete b.miss;
-      nodes.set(made.id, { id: made.id, parentId, type: b.y, title: b.lt, url: b.lu, children: [] });
-      nodes.get(parentId).children.push(made.id);
-      sidOf.set(made.id, id);
+      // A short note after every new node; the full state is written less often.
+      made.push([id, node.id, b.lt, b.lu]);
+      await this.store.set("made", made);
+      nodes.set(node.id, { id: node.id, parentId, type: b.y, title: b.lt, url: b.lu, children: [] });
+      nodes.get(parentId).children.push(node.id);
+      sidOf.set(node.id, id);
       dirty.add(b.p);
       stats.added++;
       await checkpoint();
@@ -257,7 +265,7 @@ export class Engine {
       const node = nodes.get(b.l);
       if (!node) {
         Object.assign(b, server);
-        if (exact || b.miss || b.d) { delete b.d; await make(r.id, b); }
+        if (exact || b.miss || b.d || b.l == null) { delete b.d; await make(r.id, b); }
         continue;       // deleted here and not sent yet: stays pending
       }
       delete b.n;
@@ -422,6 +430,7 @@ export class Engine {
 
   /** Apply with a journal, so that a stopped browser finishes the job next time. */
   async applyJournaled(S, items, rev, opts = {}, then = null) {
+    await this.store.set("made", []);
     S.journal = { items, rev, opts, then };
     await this.save(S);
     return this.finish(S);
@@ -449,6 +458,14 @@ export class Engine {
   async recover(S) {
     if (!S.journal) return;
     const L = await this.read(S);
+    const byId = new Map(S.journal.items.map((i) => [i.id, i]));
+    for (const [id, l, lt, lu] of (await this.store.get("made")) || []) {
+      const i = byId.get(id), b = S.base[id];
+      if (!L.nodes.has(l) || (!b && !i) || L.nodes.has(b?.l)) continue;
+      S.base[id] = { ...(b || { y: i.type, p: i.parent, t: i.title, u: i.url, k: i.pos }), l, lt, lu };
+      delete S.base[id].x;
+      delete S.base[id].miss;
+    }
     const mapped = new Set(Object.values(S.base).map((b) => b.l));
     const waiting = new Map();
     for (const i of S.journal.items) {
@@ -477,6 +494,15 @@ export class Engine {
       }
     };
     for (const r of ROOTS) if (L.roots[r]) walk(L.roots[r], r);
+    // The very last bookmark created may have been renamed or moved since.
+    const left = [...waiting.values()].flat().filter((i) => i.type === "bookmark");
+    for (const c of L.nodes.values()) {
+      if (c.type !== "bookmark" || mapped.has(c.id) || remove.has(c.id) || isForeign(c)) continue;
+      const n = left.findIndex((i) => normUrl(i.url) === normUrl(c.url));
+      if (n < 0) continue;
+      const [i] = left.splice(n, 1);
+      S.base[i.id] = { y: i.type, p: i.parent, t: i.title, u: i.url, k: i.pos, l: c.id, lt: i.title, lu: c.url };
+    }
     await this.finish(S);
   }
 
