@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+"""Build the Chrome and Firefox extensions.
+
+  python3 extension/build.py        writes build/chrome, build/firefox and
+                                    server/extensions/ribbon-{chrome.zip,firefox.xpi}
+"""
+import json
+import shutil
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC, OUT, DIST = ROOT / "extension/src", ROOT / "build", ROOT / "server/extensions"
+STATIC = ROOT / "server/ribbon/static"
+VERSION = json.loads((ROOT / "extension/package.json").read_text())["version"]
+ICONS = {str(s): f"icons/{s}.png" for s in (16, 32, 48, 128)}
+
+COMMON = {
+    "manifest_version": 3,
+    "name": "Ribbon",
+    "version": VERSION,
+    "description": "Keeps your bookmarks the same in every browser, through your own server.",
+    "icons": ICONS,
+    "permissions": ["bookmarks", "storage", "unlimitedStorage", "alarms"],
+    "optional_host_permissions": ["https://*/*", "http://localhost/*", "http://127.0.0.1/*"],
+    "action": {"default_popup": "popup.html", "default_title": "Ribbon", "default_icon": ICONS},
+    "options_ui": {"page": "page.html", "open_in_tab": True},
+    "content_security_policy": {"extension_pages": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https: http://localhost:* http://127.0.0.1:*; object-src 'none'"},
+}
+MANIFESTS = {
+    "chrome": {**COMMON, "minimum_chrome_version": "123",
+               "background": {"service_worker": "background.js", "type": "module"}},
+    "firefox": {**COMMON, "background": {"scripts": ["background.js"], "type": "module"},
+                "browser_specific_settings": {"gecko": {
+                    "id": "ribbon@bookmarks.selfhosted", "strict_min_version": "140.0",
+                    "data_collection_permissions": {"required": ["bookmarksInfo"]}}}},
+}
+
+
+def build():
+    DIST.mkdir(parents=True, exist_ok=True)
+    for name, manifest in MANIFESTS.items():
+        target = OUT / name
+        shutil.rmtree(target, ignore_errors=True)
+        shutil.copytree(SRC, target)
+        for shared in ("theme.css", "ui.js"):
+            shutil.copy(STATIC / shared, target / shared)
+        shutil.copytree(STATIC / "fonts", target / "fonts")
+        (target / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+        package = DIST / f"ribbon-{name}.{'xpi' if name == 'firefox' else 'zip'}"
+        with zipfile.ZipFile(package, "w", zipfile.ZIP_DEFLATED) as z:
+            for f in sorted(p for p in target.rglob("*") if p.is_file()):
+                info = zipfile.ZipInfo(str(f.relative_to(target)), (2026, 1, 1, 0, 0, 0))
+                info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
+                z.writestr(info, f.read_bytes())
+        print(package.relative_to(ROOT), package.stat().st_size)
+
+
+if __name__ == "__main__":
+    build()

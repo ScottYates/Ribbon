@@ -1,0 +1,42 @@
+[Unit]
+Description=Ribbon bookmark sync (__APP__)
+After=network.target
+
+[Service]
+Type=simple
+User=__APP__
+Group=__APP__
+WorkingDirectory=__INSTALL_DIR__/
+Environment="RIBBON_DB=__DATA_DIR__/ribbon.db"
+Environment="RIBBON_ADMIN=__ADMIN__"
+Environment="RIBBON_EXTENSIONS=__INSTALL_DIR__/extensions"
+Environment="PYTHONDONTWRITEBYTECODE=1"
+UMask=0077
+# One process with threads: SQLite allows one writer at a time anyway.
+ExecStart=/usr/bin/python3 -m gunicorn --workers 1 --threads 8 --timeout 120 --bind 127.0.0.1:__PORT__ "ribbon.app:create_app()"
+Restart=on-failure
+RestartSec=3
+
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+DevicePolicy=closed
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProtectSystem=strict
+ReadWritePaths=__DATA_DIR__
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=~@clock @debug @module @mount @obsolete @reboot @setuid @swap @cpu-emulation @privileged
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

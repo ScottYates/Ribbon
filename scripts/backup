@@ -1,0 +1,17 @@
+#!/bin/bash
+
+# Backup and restore run from another folder than the other scripts.
+source ../settings/scripts/_common.sh
+source /usr/share/yunohost/helpers
+
+ynh_print_info "Declaring files to be backed up..."
+
+ynh_backup "$install_dir"
+ynh_backup "/etc/nginx/conf.d/$domain.d/$app.conf"
+ynh_backup "/etc/systemd/system/$app.service"
+
+# A plain copy of a database in use can be damaged, so SQLite writes a clean one.
+ynh_print_info "Copying the database..."
+PYTHONPATH="$install_dir" PYTHONDONTWRITEBYTECODE=1 python3 -m ribbon.cli dump "$data_dir/ribbon.db" ./ribbon.db
+
+ynh_print_info "Backup script completed for $app. (YunoHost will then actually copy those files to the archive)."

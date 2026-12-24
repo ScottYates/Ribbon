@@ -1,0 +1,17 @@
+#!/bin/bash
+
+source _common.sh
+source /usr/share/yunohost/helpers
+
+ynh_script_progression "Stopping $app..."
+ynh_systemctl --service="$app" --action="stop"
+
+ynh_script_progression "Updating the web server..."
+ynh_config_change_url_nginx
+
+ynh_script_progression "Starting $app..."
+ribbon_start
+
+ynh_print_warn "Connected browsers still use the old address. Connect each one again from the Browsers section of the new page. Bookmarks are not affected."
+
+ynh_script_progression "Change of URL completed for $app"
