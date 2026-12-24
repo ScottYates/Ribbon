@@ -1,0 +1,61 @@
+{
+ "apps": {
+  "ribbon": {
+   "id": "ribbon",
+   "added_in_catalog": 1798092000,
+   "alternative_branches": {},
+   "antifeatures": [],
+   "category": "synchronization",
+   "featured": false,
+   "git": {
+    "branch": "main_ynh",
+    "revision": "152d7c1fd1e2fe59bcbc1b2562132150c1efbf46",
+    "url": "https://github.com/ScottYates/Ribbon"
+   },
+   "high_quality": false,
+   "lastUpdate": 1798092000,
+   "level": 5,
+   "logo_hash": "ba0d00114c0a0eb04ee0d76c884e6a4da0f63dc625a4676a32f12d86795e2530",
+   "maintained": true,
+   "manifest": {
+    "description": {
+     "en": "Sync bookmarks between Chrome and Firefox, with backups and undo",
+     "fr": "Synchroniser les marque-pages entre Chrome et Firefox, avec sauvegardes et annulation"
+    },
+    "id": "ribbon",
+    "integration": {
+     "yunohost": ">= 12.1.17",
+     "helpers_version": "2.1",
+     "architectures": "all",
+     "multi_instance": true,
+     "ldap": "not_relevant",
+     "sso": true,
+     "disk": "50M",
+     "ram": {
+      "build": "50M",
+      "runtime": "80M"
+     }
+    },
+    "maintainers": [
+     "ScottYates"
+    ],
+    "name": "Ribbon",
+    "packaging_format": 2,
+    "upstream": {
+     "license": "MIT"
+    },
+    "version": "1.0.0~ynh3"
+   },
+   "potential_alternative_to": [],
+   "state": "working",
+   "subtags": []
+  }
+ },
+ "categories": [],
+ "antifeatures": [],
+ "security": {
+  "version": 1,
+  "apps": {},
+  "system": {}
+ }
+}
