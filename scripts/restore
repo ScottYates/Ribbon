@@ -11,12 +11,13 @@ chown -R "$app:www-data" "$install_dir"
 ynh_script_progression "Restoring the database..."
 mkdir -p "$data_dir"
 rm -f "$data_dir/ribbon.db" "$data_dir/ribbon.db-wal" "$data_dir/ribbon.db-shm"
-cp ./ribbon.db "$data_dir/ribbon.db"
-# Browsers may be ahead of this copy. A new epoch makes them merge again
-# instead of deleting what the backup does not know about.
-PYTHONPATH="$install_dir" PYTHONDONTWRITEBYTECODE=1 python3 -m ribbon.cli new-epoch "$data_dir/ribbon.db"
-chown "$app:$app" "$data_dir"/ribbon.db*
-chmod 600 "$data_dir"/ribbon.db*
+if [ -s ./ribbon.db ]; then
+    cp ./ribbon.db "$data_dir/ribbon.db"
+    # Browsers may be ahead of this copy. A new epoch makes them merge again
+    # instead of deleting what the backup does not know about.
+    PYTHONPATH="$install_dir" PYTHONDONTWRITEBYTECODE=1 python3 -m ribbon.cli new-epoch "$data_dir/ribbon.db"
+    chmod 600 "$data_dir"/ribbon.db*
+fi
 
 ynh_script_progression "Restoring system configuration..."
 ynh_restore "/etc/nginx/conf.d/$domain.d/$app.conf"

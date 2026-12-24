@@ -12,6 +12,9 @@ ynh_backup "/etc/systemd/system/$app.service"
 
 # A plain copy of a database in use can be damaged, so SQLite writes a clean one.
 ynh_print_info "Copying the database..."
-PYTHONPATH="$install_dir" PYTHONDONTWRITEBYTECODE=1 python3 -m ribbon.cli dump "$data_dir/ribbon.db" ./ribbon.db
+# There is no database yet if the app never managed to start.
+if [ -s "$data_dir/ribbon.db" ]; then
+    PYTHONPATH="$install_dir" PYTHONDONTWRITEBYTECODE=1 python3 -m ribbon.cli dump "$data_dir/ribbon.db" ./ribbon.db
+fi
 
 ynh_print_info "Backup script completed for $app. (YunoHost will then actually copy those files to the archive)."

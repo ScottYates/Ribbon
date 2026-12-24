@@ -72,6 +72,7 @@ python3 -m pytest tests/server                  # server rules, recovery, access
 node --test tests/sync/*.test.mjs               # sync engine against simulated browsers
 SEEDS=500 node --test tests/sync/fuzz.test.mjs  # longer random run
 FIREFOX=... GECKODRIVER=... python3 -m pytest tests/e2e     # real Chrome and Firefox
+python3 -m pytest tests/package                 # service sandbox (root, pyseccomp); use each Debian's gunicorn
 RIBBON_DISPOSABLE=1 tests/package/lifecycle.sh YUNOHOST_SRC # package scripts, throwaway container only
 ```
 

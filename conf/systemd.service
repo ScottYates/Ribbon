@@ -34,7 +34,9 @@ ProtectKernelModules=yes
 ProtectKernelTunables=yes
 LockPersonality=yes
 SystemCallArchitectures=native
-SystemCallFilter=~@clock @debug @module @mount @obsolete @reboot @setuid @swap @cpu-emulation @privileged
+# Not @setuid or @privileged: gunicorn 20 (Debian 12) always calls setuid() for
+# its own user at startup. Without capabilities that call cannot change user.
+SystemCallFilter=~@clock @debug @module @mount @obsolete @reboot @swap @cpu-emulation
 SystemCallErrorNumber=EPERM
 CapabilityBoundingSet=
 

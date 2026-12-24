@@ -95,6 +95,14 @@ sync before | grep -q '"rev"' || die "sync through nginx"
 [ "$(stat -c '%U %a' $data_dir/ribbon.db)" = "ribbon 600" ] || die "database permissions: $(stat -c '%U %a' $data_dir/ribbon.db)"
 ok "pairing and syncing work; the database is private"
 
+# A server where the app never started: the safety backup left an empty database owned by root.
+systemctl stop ribbon; cp -a $data_dir/ribbon.db /tmp/keep.db; rm -f $data_dir/ribbon.db*
+: > $data_dir/ribbon.db
+script upgrade
+W localhost:8080/ribbon/web/overview | grep -q '"admin": *true' || die "upgrade must repair an unstarted install"
+CODE=$(W -d '{}' localhost:8080/ribbon/web/pair); [[ $CODE == *code* ]] || die "database must be writable: $CODE"
+ok "an install that never started is repaired by an upgrade"
+systemctl stop ribbon; rm -f $data_dir/ribbon.db*; cp -a /tmp/keep.db $data_dir/ribbon.db
 script upgrade
 [ "$(titles)" = before ] || die "data after upgrade"
 ok "data survives an upgrade"
