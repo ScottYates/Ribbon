@@ -52,7 +52,7 @@ export const when = (t) => new Date(t * 1000).toLocaleString(undefined, { dateSt
 export function toast(text, { bad, action, label } = {}) {
   const el = h("div", { class: `toast${bad ? " bad" : ""}` }, h("span", {}, text),
     action && h("button", { onclick: () => { el.remove(); action(); } }, label));
-  document.querySelector("#toasts").append(el);
+  document.querySelector("#toasts").replaceChildren(el);
   setTimeout(() => el.remove(), action ? 9000 : 4500);
 }
 

@@ -108,6 +108,14 @@ def test_edit_beats_delete_both_orders(pair2):
     assert sorted(i["title"] for i in state(a).values()) == ["edited", "edited too"]
 
 
+def test_own_edit_does_not_block_own_delete(pair2):
+    a, _ = pair2
+    a.sync(bm("aaaaaa"))
+    a.sync(edit("aaaaaa", "title", "edited"), receive=False)
+    a.sync(rm("aaaaaa"), receive=False)
+    assert state(a) == {}
+
+
 def test_reorder_does_not_bring_back_deleted(pair2):
     a, b = pair2
     a.sync(bm("aaaaaa"))

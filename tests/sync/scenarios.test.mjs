@@ -198,6 +198,17 @@ test("receive only: a pending reorder survives", async () => {
   await same(a, b);
 });
 
+test("receive only: an unsent title is not overwritten and wins when sent", async () => {
+  const [a, b] = await two("chrome", "firefox", async (c) => { await c.add("Old"); });
+  await b.browser.update(b.find("Old"), { title: "Theirs" });
+  await b.engine.sync();
+  await a.browser.update(a.find("Old"), { title: "Mine" });
+  await a.engine.sync({ send: false });
+  assert.deepEqual(a.titles(), ["Mine"]);
+  await settle(a, b);
+  assert.deepEqual(b.titles(), ["Mine"]);
+});
+
 test("send only: nothing arrives until receiving is on again", async () => {
   const [a, b] = await two("chrome", "firefox", async (c) => { await c.add("Shared"); });
   await b.add("From B");
@@ -409,10 +420,12 @@ for (const action of ["sync", "merge", "download", "restore"]) {
 }
 
 test("a bookmark renamed right after a crash is not duplicated", async () => {
-  for (let at = 0; at < 14; at++) {
+  for (let at = 0; at < 24; at++) {
     user = `rename-${at}`;
     const [a, b] = await two("chrome", "firefox", async (c) => { await c.add("0"); });
     for (const t of ["1", "2", "3"]) await b.add(t);
+    const f = await b.folder("Folder");
+    await b.add("4", undefined, f);
     await b.engine.sync();
     a.boot(at);
     await a.engine.sync().catch((e) => assert.ok(e instanceof Killed));
@@ -420,7 +433,8 @@ test("a bookmark renamed right after a crash is not duplicated", async () => {
     for (const id of [...a.browser.need("1").children]) await a.browser.update(id, { title: `${a.browser.need(id).title}x` });
     await settle(a, b);
     await same(a, b);
-    assert.equal(b.titles().length, 4, `stopped after step ${at}: ${b.titles()}`);
+    assert.equal(b.titles().length, 5, `stopped after step ${at}: ${b.titles()}`);
+    assert.equal([...b.browser.nodes.values()].filter((x) => /^Folder/.test(x.title)).length, 1, `folder doubled after step ${at}`);
   }
 });
 
@@ -428,8 +442,7 @@ test("a crash while adding the first Firefox-only folder in Chrome recovers", as
   for (let at = 0; at < 14; at++) {
     user = `standin-${at}`;
     const [a, b] = await two("chrome", "firefox", async (c) => { await c.add("0"); });
-    const f = await b.folder("Deep", "menu________");
-    await b.add("1", undefined, f);
+    await b.add("1", undefined, "menu________");
     await b.engine.sync();
     a.boot(at);
     await a.engine.sync().catch((e) => assert.ok(e instanceof Killed));
@@ -485,6 +498,20 @@ test("server restored from an old copy: browsers merge, nothing is lost", async 
       assert.deepEqual(b.titles(), ["After", "Before"]);
     } finally { p.kill(); }
   } finally { s.stop(); }
+});
+
+test("a reset server does not override a paused direction", async () => {
+  const [a, b] = await two("chrome", "firefox", async (c) => { await c.add("Shared"); });
+  await b.add("From B");
+  await b.engine.sync();
+  const S = JSON.parse(a.data.get("state"));
+  a.data.set("state", JSON.stringify({ ...S, epoch: "older" }));
+  for (const way of [{ send: false }, { receive: false }]) {
+    await assert.rejects(a.engine.sync(way), { code: "needs_merge" });
+    assert.deepEqual(a.titles(), ["Shared"]);
+  }
+  await a.engine.sync();
+  await same(a, b);
 });
 
 test("Chrome replacing its bookmark folders triggers a merge, not a mass delete", async () => {

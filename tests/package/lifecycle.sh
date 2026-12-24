@@ -34,7 +34,7 @@ R=/tmp/run-ribbon; U=/etc/systemd/system/ribbon.service
 args=(); for a in "$@"; do [[ $a == --* ]] || args+=("$a"); done
 stop() { [ -f $R/pid ] && pkill -P "$(cat $R/pid)" 2>/dev/null; [ -f $R/pid ] && kill "$(cat $R/pid)" 2>/dev/null; rm -f $R/pid; sleep 1; }
 case "${args[0]}:${args[1]:-}" in
-  *:nginx) [ -f /run/nginx.pid ] && nginx -t -q && nginx -s reload; exit 0 ;;
+  *:nginx) [ -f /run/nginx.pid ] && nginx -t -q && nginx -s reload; sleep 1; exit 0 ;;
   start:*|restart:*) stop; : > $R/log; chmod 644 $R/log
     python3 - "$U" > $R/start.sh <<'P'
 import re, shlex, sys
@@ -77,7 +77,7 @@ nginx -t -q && nginx; ok "nginx accepts the configuration"
 [ "$(front -o /dev/null -w '%{http_code}' localhost:8080/ribbon)" = 301 ] || die "redirect"
 front localhost:8080/ribbon/ | grep -q "static/app.js" || die "admin page"
 front localhost:8080/ribbon/static/app.js | grep -q "views.overview" || die "static files"
-front -H "ynh_user: scott" localhost:8080/ribbon/web/overview | grep -q signed_out && ok "underscore header needs SSOwat" 
+front -H "ynh_user: scott" localhost:8080/ribbon/web/overview | grep -q signed_out || die "no identity must mean signed out"
 W() { front -H "Ynh-User: scott" -H "X-Ribbon-Web: 1" -H "Content-Type: application/json" "$@"; }
 W localhost:8080/ribbon/web/overview | grep -q '"admin": *true' || die "sign-in header"
 front -H "Ynh-User: scott" localhost:8080/ribbon/api/v1/state | grep -q unpaired || die "api must ignore the portal user"
@@ -112,8 +112,8 @@ for src, dst in csv.reader(open(os.environ["YNH_BACKUP_CSV"])):
     (shutil.copytree if os.path.isdir(src) else shutil.copy2)(src, dst)
 P
 ok "backup script"
-sync after | grep -q '"rev"' || die "server must keep working after a backup"
-[ "$(titles)" = "after before" ] || die "titles"
+sync second | grep -q '"rev"' || die "server must keep working after a backup"
+[ "$(titles)" = "before second" ] || die "titles"
 
 script remove
 rm -rf $install_dir $data_dir /etc/yunohost/apps/ribbon/settings.yml

@@ -57,7 +57,7 @@ export class Engine {
     const L = await this.browser.read(S.roots);
     for (const r of ["bar", "other"]) {
       if (!L.roots[r]) throw new Error("The browser did not return its bookmark folders.");
-      if (S.roots[r] && S.roots[r] !== L.roots[r]) L.replaced = true;
+      if (S.roots[r] && S.roots[r] !== L.roots[r]) L.replaced = true;     // only saved once a merge has run
     }
     L.standIns = new Set();
     for (const r of ["menu", "mobile"]) {
@@ -657,7 +657,12 @@ export class Engine {
     if (!S.ready || (!send && !receive)) return nothing;
     await this.recover(S);
     const L = await this.read(S);
-    if (L.replaced) return this._merge("merge");
+    // Starting over needs both directions, so it must not override a pause.
+    const startOver = (reason) => {
+      if (send && receive) return this._merge(reason);
+      throw Object.assign(new Error("The server or this browser was reset, so both have to be merged again. Choose “Merge now” when you are ready."), { code: "needs_merge" });
+    };
+    if (L.replaced) return startOver("merge");
     const loc = this.scan(S, L);
     const changes = send ? this.diff(S, loc).changes : [];
     if (opts.onlyIfChanged && !changes.length) return nothing;
@@ -667,7 +672,7 @@ export class Engine {
     try {
       r = await this.api.sync({ epoch: S.epoch, cursor: S.cursor, changes, receive, confirm: confirm === "out", now: this.now(), status });
     } catch (e) {
-      if (e.code === "epoch") return this._merge("server restored");
+      if (e.code === "epoch") return startOver("server restored");
       if (e.code === "mass_delete") {
         S.hold = { way: "out", count: e.data.count, total: e.data.total, sample: e.data.sample, at: this.now() };
         await this.save(S);
