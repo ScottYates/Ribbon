@@ -16,7 +16,7 @@ VERSION = json.loads((ROOT / "extension/package.json").read_text())["version"]
 REPO = "ScottYates/Ribbon"
 # Pins the Chrome extension id, so loading a new build keeps the pairing.
 CHROME_KEY = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkm7xfQfwgglpILuOFJ0fjCMUpPSo4+hmm5Q4XufVvchUzqIYl5rtuFlIL4piLxj88P/7BdYWAqCcbzY2Sx5ZIShU3uePr51jRiLvXOa3rUfCOQaFBpzKtLi4cjCWbOoFssIVr9n0qgNtTZotvfCUuEzftis9SLuCGPhshqYSQ7+qWCZXYQ0sNa9PehW1ufdZYKUPn7ZpBsD9DNFVCg119ar/sNoJB1fZGJZdNo1/GDAry80htmu/LkvDoxtyVYNBg0/5OnMlT3ficzXty05iZbCvXwq/vLNOiQH8g3U1TGT3/TfaE9/SXU/xD5gbmlRJ7IE2x6+98wSHDNToG/trfwIDAQAB"
-UPDATES_URL = f"https://raw.githubusercontent.com/{REPO}/main_ynh/catalog/updates.json"
+UPDATES_URL = f"https://raw.githubusercontent.com/{REPO}/main_ynh/catalog/v3/updates.json"
 ICONS = {str(s): f"icons/{s}.png" for s in (16, 32, 48, 128)}
 
 COMMON = {

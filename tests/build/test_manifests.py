@@ -36,7 +36,7 @@ def test_firefox_dev_build_is_lint_clean_signer_adds_update_url():
     assert "update_url" not in g
     assert "key" not in M["firefox"]
     assert mod.UPDATES_URL.startswith("https://raw.githubusercontent.com/ScottYates/Ribbon/")
-    assert mod.UPDATES_URL.endswith("/catalog/updates.json")
+    assert mod.UPDATES_URL.endswith("/catalog/v3/updates.json")
     sign = (ROOT / "extension/sign-firefox.sh").read_text()
     assert 'gecko"]["update_url"] = mod.UPDATES_URL' in sign, "signer must add update_url"
 

@@ -7,7 +7,7 @@ const ext = globalThis.browser ?? globalThis.chrome;
 const isFirefox = typeof ext.runtime.getBrowserInfo === "function";
 const QUIET_MS = 1500, MAX_WAIT_MS = 10_000;
 const ADDON_ID = "ribbon@bookmarks.selfhosted";
-const UPDATES_URL = "https://raw.githubusercontent.com/ScottYates/Ribbon/main_ynh/catalog/updates.json";
+const UPDATES_URL = "https://raw.githubusercontent.com/ScottYates/Ribbon/main_ynh/catalog/v3/updates.json";
 const CHROME_ZIP = "https://github.com/ScottYates/Ribbon/raw/main_ynh/server/extensions/ribbon-chrome.zip";
 
 const store = {
