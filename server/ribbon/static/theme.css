@@ -68,4 +68,12 @@ input::placeholder { color: var(--soft); opacity: .8; }
 .note strong { font-weight: 650; }
 .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 
+.picker { max-height: 260px; overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--sheet); }
+.pick { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 14px 4px calc(14px + var(--in, 0) * 18px); border-top: 1px solid var(--line); cursor: pointer; }
+.pick:first-child { border-top: 0; }
+.pick:hover { background: var(--raise); }
+.pick input { flex: none; width: 18px; height: 18px; accent-color: var(--silk-fill); cursor: pointer; }
+.pick input:disabled { cursor: default; }
+.pick .clip { flex: 1; }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

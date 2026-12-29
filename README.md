@@ -53,7 +53,7 @@ Turn off bookmark sync in your Google or Mozilla account in browsers that use Ri
 |---|---|
 | Merge | Both sides keep everything new. Deletions made since the last sync are applied. |
 | Upload | The server becomes a copy of this browser. A preview shows what would go to the trash. |
-| Download | This browser becomes a copy of the server. A preview shows what would be removed. |
+| Download | This browser becomes a copy of the server. A preview shows what would be removed, and you can tick local folders to keep. |
 | Send my changes | Automatic, within seconds of an edit. Can be paused. |
 | Check for new entries | Automatic, every 5 minutes (1 to 60). Can be paused. |
 | Pause everything | Stops both. The buttons still work. |
@@ -76,6 +76,7 @@ The full table is in [the design](docs/superpowers/specs/2026-12-23-ribbon-desig
 
 - Bookmarks are readable by whoever administers the server. They are not end-to-end encrypted.
 - Tags, keywords and icons are not synced. Chrome cannot show separators; they stay on the server and in Firefox.
+- On download, folders you tick to keep stay on that computer and then sync up to the server and your other browsers.
 - If Chrome shows two sets of bookmark folders (account and device), Ribbon syncs one of them: the account set when it is present at the first connection.
 - After changing the app's address, connect each browser again.
 

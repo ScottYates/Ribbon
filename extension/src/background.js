@@ -109,7 +109,7 @@ const actions = {
     return perform("merge", async () => ((await engine.load()).ready ? engine.sync({ status: await report() }) : engine.merge()));
   },
   upload: () => perform("upload", () => engine.upload()),
-  download: () => perform("download", () => engine.download()),
+  download: ({ keep }) => perform("download", () => engine.download(keep || [])),
   hold: ({ yes }) => perform("hold", () => engine.answerHold(yes)),
   async undo({ id }) {
     await setPrefs({ paused: true });

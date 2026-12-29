@@ -161,18 +161,30 @@ def test_6_undo_unwanted_bookmarks(world):
     assert f.tree() == s.tree()
 
 
-def test_7_download_replaces_this_browser(world):
+def test_7_download_keeps_chosen_folders(world):
     s, c, f = world
     c.open("page.html")
     c.ask("prefs", change={"paused": True})
+    kept = c.folder("Keep me")
+    c.add("Private note", kept)
     c.add("Only here")
     c.click("Download from server")
     until(lambda: "Replace this browser" in c.text())
+    # tick the "Keep me" folder in the picker
+    c.page.get_by_text("Keep me", exact=True).locator("xpath=ancestor::label").get_by_role("checkbox").check()
     c.shot("page-confirm")
     c.click("Download and replace")
     until(lambda: "now match" in c.text())
-    assert "Only here" not in str(c.tree())
+    assert "Only here" not in str(c.tree()), "unkept local bookmark is gone"
+    assert "Private note" in str(c.tree()), "kept folder survived"
     c.ask("prefs", change={"paused": False})
+    until(lambda: "Private note" in str(s.tree()), 15, "kept folder syncs up to the server")
+    r = f.run("merge")
+    if r.get("hold"):
+        f.open("popup.html")
+        f.click("Remove them")
+        until(lambda: "In sync" in f.text())
+    assert "Private note" in str(f.tree()), "kept folder reached the other browser"
     c.shot("page", 1100, 1500)
     f.open("page.html")
     f.shot("page-firefox", 1100, 1000)

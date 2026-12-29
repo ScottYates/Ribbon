@@ -85,6 +85,57 @@ test("download discards local edits that were not sent", async () => {
   assert.equal(await a.engine.pending(), 0);
 });
 
+test("download keeps the chosen folders and syncs them up", async () => {
+  const [a, b] = await two("chrome", "firefox", async (c) => { await c.add("Shared 1"); await c.add("Shared 2"); });
+  const c = await client("chrome");
+  const work = await c.folder("Work");
+  await c.add("Report", undefined, work);
+  const deep = await c.folder("2026", work);
+  await c.add("Taxes", undefined, deep);
+  const junk = await c.folder("Junk");
+  await c.add("Ad", undefined, junk);
+  await c.add("Shared 1 mine", "https://shared-1.test/");   // a differing copy of a server page
+
+  const p = await c.engine.preview();
+  const work2 = p.localFolders.find((f) => f.title === "Work");
+  assert.ok(work2 && work2.count === 2, "preview counts bookmarks in the subtree");
+  assert.ok(p.localFolders.some((f) => f.title === "2026" && f.parent === c.find("Work")));
+
+  await c.engine.download([c.find("Work")]);
+  // server content arrived, Junk and the stray copy are gone, Work is kept whole
+  assert.deepEqual(c.titles(), ["Report", "Shared 1", "Shared 2", "Taxes"]);
+  assert.equal([...c.browser.nodes.values()].filter((n) => n.title === "Work").length, 1);
+  assert.equal(c.tree().bar.find((x) => x.f === "Work").c.find((x) => x.f === "2026").c.length, 1);
+
+  // the kept folder rides up to the server and reaches the other browser
+  await settle(c, a, b);
+  await same(a, b, c);
+  assert.ok(a.titles().includes("Report") && a.titles().includes("Taxes"));
+});
+
+test("download with nothing kept still replaces everything (unchanged behaviour)", async () => {
+  const [a] = await two("chrome", "firefox", async (c) => { await c.add("Server one"); });
+  const c = await client("chrome");
+  await c.add("Local one");
+  await c.engine.download([]);
+  assert.deepEqual(c.titles(), ["Server one"]);
+  await settle(c, a);
+  await same(a, c);
+});
+
+test("keeping a nested folder does not keep its unticked siblings", async () => {
+  const [a] = await two("chrome", "firefox", async (c) => { await c.add("Server"); });
+  const c = await client("chrome");
+  const box = await c.folder("Box");
+  const keep = await c.folder("Keep", box);
+  await c.add("Inside keep", undefined, keep);
+  const drop = await c.folder("Drop", box);
+  await c.add("Inside drop", undefined, drop);
+  await c.engine.download([c.find("Keep")]);
+  assert.deepEqual(c.titles().sort(), ["Inside keep", "Server"]);
+  assert.ok(!c.titles().includes("Inside drop"));
+});
+
 test("add, edit, move, reorder and delete all arrive", async () => {
   const [a, b] = await two("chrome", "firefox", async (c) => { await c.folder("F"); for (const t of ["1", "2", "3", "4", "5"]) await c.add(t); });
   await a.add("6", undefined, a.browser.bar, 1);

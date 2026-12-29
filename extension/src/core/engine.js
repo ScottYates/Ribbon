@@ -527,7 +527,7 @@ export class Engine {
   // ---- matching two unrelated trees -----------------------------------------
 
   /** Pair up local and server items. Returns the local ids and server ids left over. */
-  async bind(S, items, prefer) {
+  async bind(S, items, prefer, protect = new Set()) {
     S.base = {};
     let L = await this.read(S);
     for (const r of ["menu", "mobile"]) {
@@ -545,7 +545,7 @@ export class Engine {
     for (const g of children.values()) g.sort((a, b) => (a.pos < b.pos ? -1 : a.pos > b.pos ? 1 : a.id < b.id ? -1 : 1));
     const matched = new Set();
     const pair = (localId, id) => {
-      const mine = L.nodes.get(localId).children.map((c) => L.nodes.get(c)).filter((c) => !isForeign(c) && !L.standIns.has(c.id));
+      const mine = L.nodes.get(localId).children.map((c) => L.nodes.get(c)).filter((c) => !isForeign(c) && !L.standIns.has(c.id) && !protect.has(c.id));
       const theirs = [...(children.get(id) || [])];
       const take = (same) => {
         for (const m of [...mine]) {
@@ -571,6 +571,18 @@ export class Engine {
     };
   }
 
+  /** Local node ids of the given folders and everything inside them. */
+  subtreeOf(L, keep) {
+    const out = new Set();
+    const add = (id) => {
+      if (out.has(id) || !L.nodes.has(id)) return;
+      out.add(id);
+      for (const c of L.nodes.get(id).children) add(c);
+    };
+    for (const id of keep || []) add(id);
+    return out;
+  }
+
   // ---- operations -------------------------------------------------------------
 
   /** What an action would do, without doing it. */
@@ -586,10 +598,22 @@ export class Engine {
         const b = S.base[id];
         if (!b.n && (i.t !== b.lt || normUrl(i.u) !== normUrl(b.lu))) differ++;
       }
+      const folders = [];
+      const under = (id) => (loc.order.get(id) || []).reduce(
+        (s, cid) => s + (loc.items.get(cid).y === "bookmark" ? 1 : loc.items.get(cid).y === "folder" ? under(cid) : 0), 0);
+      const walk = (id, depth, parent) => {
+        for (const cid of loc.order.get(id) || []) {
+          const i = loc.items.get(cid);
+          if (i.y !== "folder") continue;
+          folders.push({ id: i.l, title: i.t, depth, count: under(cid), parent });
+          walk(cid, depth + 1, i.l);
+        }
+      };
+      for (const r of ROOTS) walk(r, 0, null);
       return {
         onlyHere: count(extraLocal), onlyServer: count(missing), differ,
         hereTotal: count([...loc.items.values()]), serverTotal: count(server.items),
-        onlyHereTitles: titles(extraLocal), onlyServerTitles: titles(missing),
+        onlyHereTitles: titles(extraLocal), onlyServerTitles: titles(missing), localFolders: folders,
       };
     });
   }
@@ -611,19 +635,26 @@ export class Engine {
     return { sent: rest.sent, received: got, hold: rest.hold };
   }
 
-  /** One-time download: this browser becomes a copy of the server. */
-  download() {
+  /**
+   * One-time download: this browser becomes a copy of the server.
+   * keep: local folder ids to protect. They and their contents stay here and,
+   * because syncing resumes, ride the next sync up to the server and the others.
+   */
+  download(keep = []) {
     return this.exclusive(async () => {
       const S = await this.load();
       await this.recover(S);
       const server = await this.api.state();
-      this.scan(S, await this.read(S));
+      const L = await this.read(S);
+      this.scan(S, L);
       await this.backup(S, "download");
-      const { extraLocal } = await this.bind(S, server.items, "server");
+      const protect = this.subtreeOf(L, keep);
+      const { extraLocal } = await this.bind(S, server.items, "server", protect);
       S.epoch = server.epoch;
       S.ready = true;
       S.hold = null;
-      const received = await this.applyJournaled(S, server.items, server.rev, { exact: true, remove: extraLocal.map((i) => i.l) });
+      const remove = extraLocal.map((i) => i.l).filter((l) => !protect.has(l));
+      const received = await this.applyJournaled(S, server.items, server.rev, { exact: true, remove });
       return { sent: 0, received };
     });
   }

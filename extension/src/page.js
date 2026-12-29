@@ -1,4 +1,4 @@
-import { ago, ask, clock, describe, ext, h, plural, summary } from "./common.js";
+import { ago, ask, clock, describe, ext, folderPicker, h, plural, summary } from "./common.js";
 
 const app = document.querySelector("#app");
 let v, message = null, busy = "", step = null, relink = location.hash === "#connect";
@@ -48,8 +48,15 @@ const prepare = async (action) => {
 
 function confirmation() {
   const d = describe(step.action, step.preview), a = step.action;
-  return h("div", { class: "sheet pad confirm" }, h("h2", {}, d.title), ...d.body, h("div", { class: "row" },
-    button("Cancel", () => { step = null; draw(); }), button(d.yes, () => act(a === "upload" ? "Uploading" : "Downloading", () => run(a), "Done. This browser and the server now match."), "main")));
+  const keep = step.keep || (step.keep = new Set());
+  const picker = a === "download" ? folderPicker(step.preview.localFolders, keep) : null;
+  return h("div", { class: "sheet pad confirm" }, h("h2", {}, d.title), ...d.body,
+    picker && h("div", { class: "field" }, h("span", {}, "Keep these folders on this computer"), picker),
+    h("div", { class: "row" },
+      button("Cancel", () => { step = null; draw(); }),
+      button(d.yes, () => act(a === "upload" ? "Uploading" : "Downloading",
+        () => run(a, a === "download" ? { keep: [...keep] } : undefined),
+        "Done. This browser and the server now match."), "main")));
 }
 
 function start() {

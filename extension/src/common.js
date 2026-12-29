@@ -36,11 +36,34 @@ export function describe(action, p) {
   };
   return {
     title: "Replace this browser's bookmarks?", yes: "Download and replace",
-    body: [h("p", {}, `This browser will hold exactly what is on the server: ${plural(p.serverTotal, "bookmark")}.`),
-      p.onlyHere > 0 ? h("div", { class: "note bad" }, h("strong", {}, `${plural(p.onlyHere, "bookmark")} only in this browser will be removed`), some(p.onlyHereTitles, p.onlyHere))
+    body: [h("p", {}, `This browser will match the server (${plural(p.serverTotal, "bookmark")}), apart from any folders you keep below.`),
+      p.onlyHere > 0 ? h("div", { class: "note bad" }, h("strong", {}, `${plural(p.onlyHere, "bookmark")} here are not on the server`),
+        h("div", { class: "small" }, "They are removed unless they sit inside a folder you keep."), some(p.onlyHereTitles, p.onlyHere))
         : h("div", { class: "note good" }, "Nothing in this browser will be removed."),
-      h("p", { class: "small muted" }, "A copy is kept in this browser first, so you can undo this.")],
+      h("p", { class: "small muted" }, "Kept folders stay here and also sync up to the server. A copy is kept first, so you can undo this.")],
   };
+}
+
+/**
+ * Checkbox list of local folders for the download screen. Ticking a folder keeps
+ * it and everything inside it; its subfolders show as kept and cannot be
+ * unticked on their own. `selected` is a Set of folder ids the caller reads.
+ */
+export function folderPicker(folders, selected) {
+  if (!folders || !folders.length) return null;
+  const parentOf = new Map(folders.map((f) => [f.id, f.parent]));
+  const byAncestor = (id) => { for (let x = parentOf.get(id); x != null; x = parentOf.get(x)) if (selected.has(x)) return true; return false; };
+  const box = h("div", { class: "picker" });
+  const draw = () => box.replaceChildren(...folders.map((f) => {
+    const kept = byAncestor(f.id);
+    return h("label", { class: "pick", style: { "--in": f.depth } },
+      h("input", { type: "checkbox", checked: kept || selected.has(f.id), disabled: kept,
+        onchange: (e) => { if (e.target.checked) selected.add(f.id); else selected.delete(f.id); draw(); } }),
+      h("span", { class: "clip" }, f.title || "Untitled folder"),
+      h("span", { class: "muted small num" }, plural(f.count, "bookmark")));
+  }));
+  draw();
+  return box;
 }
 
 export function summary(r) {

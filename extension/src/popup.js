@@ -1,4 +1,4 @@
-import { ago, ask, clock, describe, ext, h, icon, plural, summary } from "./common.js";
+import { ago, ask, clock, describe, ext, folderPicker, h, icon, plural, summary } from "./common.js";
 
 const app = document.querySelector("#app");
 let v, step = null, flash = "", working = null;
@@ -66,9 +66,12 @@ function draw() {
   }
   if (step) {
     const d = describe(step.action, step.preview);
+    const keep = step.keep || (step.keep = new Set());
+    const picker = step.action === "download" ? folderPicker(step.preview.localFolders, keep) : null;
     app.replaceChildren(h("div", { class: "confirm" }, h("h2", {}, d.title), ...d.body,
+      picker && h("div", { class: "field" }, h("span", {}, "Keep these folders on this computer"), picker),
       h("div", { class: "pair" }, button("Cancel", () => { step = null; draw(); }),
-        button(d.yes, () => { const a = step.action; act(a === "upload" ? "Uploading" : "Downloading", async () => { const r = await run(a); if (v.prefs.undone) await ask("prefs", { change: { undone: null, paused: false } }); return r; }); }, "main"))));
+        button(d.yes, () => { const a = step.action; act(a === "upload" ? "Uploading" : "Downloading", async () => { const r = await run(a, a === "download" ? { keep: [...keep] } : undefined); if (v.prefs.undone) await ask("prefs", { change: { undone: null, paused: false } }); return r; }); }, "main"))));
     app.querySelector(".pair .btn").focus();
     return;
   }
