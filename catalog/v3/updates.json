@@ -3,9 +3,9 @@
   "ribbon@bookmarks.selfhosted": {
    "updates": [
     {
-     "version": "1.2.0",
+     "version": "1.2.1",
      "update_link": "https://github.com/ScottYates/Ribbon/raw/main_ynh/server/extensions/ribbon-firefox.xpi",
-     "update_hash": "sha256:6cd60d7a5be0b7769a11aa6530e4ea1e719661075ce4c04792f026f14116977a",
+     "update_hash": "sha256:8184ac5ca9172c33afee4766991296f2d508f3acabd636ecea65c4a7c882e7e9",
      "applications": {
       "gecko": {
        "strict_min_version": "140.0"
