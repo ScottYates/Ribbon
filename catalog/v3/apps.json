@@ -9,7 +9,7 @@
    "featured": false,
    "git": {
     "branch": "main_ynh",
-    "revision": "da81e138961c1fedbfce1a498067362c35a73325",
+    "revision": "c3cba7bc281860f3d4e6605ffdb4be4b12dca565",
     "url": "https://github.com/ScottYates/Ribbon"
    },
    "high_quality": false,
@@ -44,7 +44,7 @@
     "upstream": {
      "license": "MIT"
     },
-    "version": "1.2.1~ynh1"
+    "version": "1.3.0~ynh1"
    },
    "potential_alternative_to": [],
    "state": "working",
