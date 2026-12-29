@@ -14,6 +14,11 @@ if git show origin/main_ynh:catalog/v3/apps.json 2> /dev/null | grep -qF "\"vers
     stop "$version is already published. Raise the version in manifest.toml."
 fi
 
+# Firefox only auto-updates a Mozilla-signed XPI. Warn, do not block.
+if ! unzip -l server/extensions/ribbon-firefox.xpi 2>/dev/null | grep -q "META-INF/mozilla.rsa"; then
+    echo "WARNING: server/extensions/ribbon-firefox.xpi is not signed by Mozilla." >&2
+    echo "         Firefox installs will NOT auto-update until you run extension/sign-firefox.sh and commit the result." >&2
+fi
 # The catalog names the commit before its own, which holds the finished package.
 python3 catalog/build.py "$(git rev-parse HEAD)"
 git add catalog

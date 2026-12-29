@@ -41,11 +41,21 @@ Open the app from the YunoHost portal, go to **Browsers** and choose **Connect a
 
 1. Create a key at <https://addons.mozilla.org/developers/addon/api/key/>.
 2. Run `WEB_EXT_API_KEY=... WEB_EXT_API_SECRET=... extension/sign-firefox.sh` on any computer with Node.js and Python.
-3. Commit the changed file in `server/extensions`, publish it (see Releases) and upgrade the app on the server.
+3. Commit the changed file in `server/extensions`, then run `./release.sh`. Signed Firefox installs update themselves after that (see Extension updates).
 
 To try it without signing, open `about:debugging`, choose *This Firefox*, then *Load Temporary Add-on*. It is removed when Firefox closes.
 
 Turn off bookmark sync in your Google or Mozilla account in browsers that use Ribbon. Two sync services on the same bookmarks can create duplicates.
+
+## Extension updates
+
+The two browsers update very differently, because of their own rules.
+
+**Firefox** updates itself from the repo, once the extension is signed. The signed build carries an update manifest URL (`catalog/updates.json` in the repo); Firefox checks it on its own schedule and installs any newer signed version. You do nothing after signing and running `./release.sh`.
+
+**Chrome, Edge and Brave** cannot install a self-hosted update. Chrome only auto-installs off-store extensions through enterprise policy on managed machines; everything else must come from the Web Store. So the extension instead checks the repo once a day and, when a newer version is there, shows a notice with a one-click download. You unzip it and load the new folder on your extensions page. A fixed key in the build keeps the same extension id, so your pairing and settings survive the reload. (This daily check contacts `raw.githubusercontent.com`; it sends no cookies and runs only on Chromium browsers.)
+
+If you manage Chrome with enterprise policy, you can get true silent updates by force-installing with an `update_url` pointing at your own update manifest. That is outside this package; the notice path above needs no policy.
 
 ## Actions
 
@@ -94,8 +104,8 @@ RIBBON_DISPOSABLE=1 tests/package/lifecycle.sh YUNOHOST_SRC # package scripts, t
 
 Run the server alone with `cd server && RIBBON_DB=/tmp/r.db RIBBON_DEV_USER=me RIBBON_ADMIN=me python3 -m flask --app ribbon.app run`. `RIBBON_DEV_USER` turns off sign-in; never set it on a real server.
 
-The version is in `extension/package.json`, `server/ribbon/__init__.py` and `manifest.toml`.
+The version is in `extension/package.json`, `server/ribbon/__init__.py` and `manifest.toml`. Keep them in step.
 
 ## Releases
 
-Raise the version in `manifest.toml`, commit, then run `./release.sh`. It updates the catalog and pushes `main` and `main_ynh` together. Servers only offer an update when the version is higher.
+Raise the version in `manifest.toml` and `extension/package.json`, commit, then run `./release.sh`. It refreshes the YunoHost catalog and the Firefox update manifest, then pushes `main` and `main_ynh` together. Servers and signed Firefox copies only update when the version is higher. If you changed the extension, sign it first (`extension/sign-firefox.sh`) so the published Firefox build is the signed one.

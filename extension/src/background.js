@@ -1,10 +1,14 @@
 import { BrowserBookmarks } from "./core/adapter.js";
 import { Api, ApiError } from "./core/api.js";
 import { Engine } from "./core/engine.js";
+import { isNewer, latestVersion } from "./core/update.js";
 
 const ext = globalThis.browser ?? globalThis.chrome;
 const isFirefox = typeof ext.runtime.getBrowserInfo === "function";
 const QUIET_MS = 1500, MAX_WAIT_MS = 10_000;
+const ADDON_ID = "ribbon@bookmarks.selfhosted";
+const UPDATES_URL = "https://raw.githubusercontent.com/ScottYates/Ribbon/main_ynh/catalog/updates.json";
+const CHROME_ZIP = "https://github.com/ScottYates/Ribbon/raw/main_ynh/server/extensions/ribbon-chrome.zip";
 
 const store = {
   get: async (k) => (await ext.storage.local.get(k))[k],
@@ -41,6 +45,7 @@ async function badge(status) {
   else if (S.hold) { text = "?"; title = "Ribbon: a large removal needs your answer"; }
   else if (status.error && status.code !== "offline") { text = "!"; color = "#c8134f"; title = `Ribbon: ${status.error}`; }
   else if (p.paused) { text = "II"; color = "#4a665f"; title = "Ribbon: paused"; }
+  else if (status.update) { text = "\u2191"; color = "#19704f"; title = `Ribbon ${status.update.version} is available`; }
   await ext.action.setBadgeText({ text });
   await ext.action.setBadgeBackgroundColor({ color });
   await ext.action.setTitle({ title });
@@ -101,6 +106,22 @@ async function automatic(why) {
   } catch (e) {
     await setStatus({ error: e.message || String(e), code: e.code || "failed", failedAt: Date.now() });
   }
+}
+
+/**
+ * Firefox updates signed copies by itself from the manifest's update_url.
+ * Chrome and the other Chromium browsers cannot install a self-hosted update,
+ * so here we only check the repo and let the popup offer the download.
+ */
+async function checkForExtensionUpdate() {
+  if (isFirefox) return;
+  try {
+    const r = await fetch(UPDATES_URL, { cache: "no-cache", credentials: "omit", signal: AbortSignal.timeout(20_000) });
+    if (!r.ok) return;
+    const latest = latestVersion(await r.json(), ADDON_ID);
+    const current = ext.runtime.getManifest().version;
+    await setStatus({ update: latest && isNewer(latest, current) ? { version: latest, url: CHROME_ZIP } : null });
+  } catch { /* offline or GitHub unreachable: try again next time */ }
 }
 
 const actions = {
@@ -187,6 +208,7 @@ const commands = {
   preview: async () => { await config(); return engine.preview(); },
   pending: async () => engine.pending(),
   run: ({ action, ...rest }) => actions[action](rest),
+  checkUpdate: () => checkForExtensionUpdate(),
   async resume() {
     await setPrefs({ paused: false, undone: null });
     return actions.merge();
@@ -222,11 +244,13 @@ async function schedule() {
   const { minutes } = await prefs();
   const now = await ext.alarms.get("check");
   if (now?.periodInMinutes !== minutes) await ext.alarms.create("check", { periodInMinutes: minutes, delayInMinutes: Math.min(1, minutes) });
+  if (!isFirefox && !(await ext.alarms.get("update"))) await ext.alarms.create("update", { periodInMinutes: 1440, delayInMinutes: 1 });
 }
-ext.alarms.onAlarm.addListener((a) => { if (a.name === "check") automatic("timer"); });
-ext.runtime.onStartup.addListener(() => { schedule(); setStatus({ busy: null }).then(() => automatic("timer")); });
+ext.alarms.onAlarm.addListener((a) => { if (a.name === "check") automatic("timer"); if (a.name === "update") checkForExtensionUpdate(); });
+ext.runtime.onStartup.addListener(() => { schedule(); checkForExtensionUpdate(); setStatus({ busy: null }).then(() => automatic("timer")); });
 ext.runtime.onInstalled.addListener(({ reason }) => {
   schedule();
+  checkForExtensionUpdate();
   setStatus({ busy: null });
   if (reason === "install") ext.tabs.create({ url: ext.runtime.getURL("page.html") });
 });

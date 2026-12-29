@@ -44,6 +44,15 @@ export function describe(action, p) {
   };
 }
 
+/** Shown on Chromium when a newer build is in the repo (Firefox updates itself). */
+export function updateBanner(update, onCheck) {
+  if (!update) return null;
+  return h("div", { class: "note" },
+    h("strong", {}, `Ribbon ${update.version} is available`),
+    h("p", { class: "small" }, "Download it, unzip it, then open your browser's extensions page and load the new folder (or replace the old folder and reload). Your bookmarks, pairing and settings are kept."),
+    h("a", { class: "btn main", href: update.url, target: "_blank", rel: "noreferrer" }, "Download update"));
+}
+
 /**
  * Checkbox list of local folders for the download screen. Ticking a folder keeps
  * it and everything inside it; its subfolders show as kept and cannot be

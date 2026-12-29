@@ -5,6 +5,7 @@
                                      installed from this commit (see release.sh)
 """
 import hashlib
+import importlib.util
 import json
 import sys
 import tomllib
@@ -45,6 +46,27 @@ def catalog(revision, logo_hash):
     }
 
 
+def firefox_gecko():
+    spec = importlib.util.spec_from_file_location("ribbon_ext_build", ROOT / "extension/build.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.MANIFESTS["firefox"]["browser_specific_settings"]["gecko"]
+
+
+def write_updates():
+    """Firefox self-update manifest: points at the signed XPI committed in the repo."""
+    xpi = ROOT / "server/extensions/ribbon-firefox.xpi"
+    gecko = firefox_gecko()
+    version = json.loads((ROOT / "extension/package.json").read_text())["version"]
+    data = {"addons": {gecko["id"]: {"updates": [{
+        "version": version,
+        "update_link": "https://github.com/ScottYates/Ribbon/raw/main_ynh/server/extensions/ribbon-firefox.xpi",
+        "update_hash": "sha256:" + hashlib.sha256(xpi.read_bytes()).hexdigest(),
+        "applications": {"gecko": {"strict_min_version": gecko["strict_min_version"]}},
+    }]}}}
+    (OUT / "updates.json").write_text(json.dumps(data, indent=1) + "\n")
+
+
 def main():
     if len(sys.argv) != 2 or len(sys.argv[1]) != 40:
         sys.exit(__doc__)
@@ -55,6 +77,7 @@ def main():
         old.unlink()
     (OUT / f"logos/{digest}.png").write_bytes(logo)
     (OUT / "apps.json").write_text(json.dumps(catalog(sys.argv[1], digest), indent=1, ensure_ascii=False) + "\n")
+    write_updates()
 
 
 if __name__ == "__main__":

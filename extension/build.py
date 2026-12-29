@@ -13,6 +13,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC, OUT, DIST = ROOT / "extension/src", ROOT / "build", ROOT / "server/extensions"
 STATIC = ROOT / "server/ribbon/static"
 VERSION = json.loads((ROOT / "extension/package.json").read_text())["version"]
+REPO = "ScottYates/Ribbon"
+# Pins the Chrome extension id, so loading a new build keeps the pairing.
+CHROME_KEY = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAkm7xfQfwgglpILuOFJ0fjCMUpPSo4+hmm5Q4XufVvchUzqIYl5rtuFlIL4piLxj88P/7BdYWAqCcbzY2Sx5ZIShU3uePr51jRiLvXOa3rUfCOQaFBpzKtLi4cjCWbOoFssIVr9n0qgNtTZotvfCUuEzftis9SLuCGPhshqYSQ7+qWCZXYQ0sNa9PehW1ufdZYKUPn7ZpBsD9DNFVCg119ar/sNoJB1fZGJZdNo1/GDAry80htmu/LkvDoxtyVYNBg0/5OnMlT3ficzXty05iZbCvXwq/vLNOiQH8g3U1TGT3/TfaE9/SXU/xD5gbmlRJ7IE2x6+98wSHDNToG/trfwIDAQAB"
+UPDATES_URL = f"https://raw.githubusercontent.com/{REPO}/main_ynh/catalog/updates.json"
 ICONS = {str(s): f"icons/{s}.png" for s in (16, 32, 48, 128)}
 
 COMMON = {
@@ -28,9 +32,13 @@ COMMON = {
     "content_security_policy": {"extension_pages": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https: http://localhost:* http://127.0.0.1:*; object-src 'none'"},
 }
 MANIFESTS = {
-    "chrome": {**COMMON, "minimum_chrome_version": "123",
+    "chrome": {**COMMON, "minimum_chrome_version": "123", "key": CHROME_KEY,
+               # Needed so the daily update check can read the manifest from the repo.
+               "host_permissions": [f"https://raw.githubusercontent.com/{REPO}/*"],
                "background": {"service_worker": "background.js", "type": "module"}},
     "firefox": {**COMMON, "background": {"scripts": ["background.js"], "type": "module"},
+                # update_url is added only to the signed build (see sign-firefox.sh), so
+                # the linter stays clean and temporary dev loads don't try to self-update.
                 "browser_specific_settings": {"gecko": {
                     "id": "ribbon@bookmarks.selfhosted", "strict_min_version": "140.0",
                     "data_collection_permissions": {"required": ["bookmarksInfo"]}}}},

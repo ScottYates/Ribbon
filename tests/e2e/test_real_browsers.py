@@ -190,6 +190,21 @@ def test_7_download_keeps_chosen_folders(world):
     f.shot("page-firefox", 1100, 1000)
 
 
+def test_9_chrome_update_banner(world):
+    s, c, f = world
+    # Chrome cannot self-update; it shows a notice. Seed one and confirm it renders.
+    c.js("chrome.alarms.clear('update')")
+    c.js("chrome.storage.local.get('status').then((s) => chrome.storage.local.set("
+         "{status: {...(s.status || {}), update: {version: '9.9.9', "
+         "url: 'https://github.com/ScottYates/Ribbon/raw/main_ynh/server/extensions/ribbon-chrome.zip'}}}))")
+    c.open("page.html")
+    until(lambda: "9.9.9 is available" in c.text(), what="update banner")
+    link = c.page.get_by_role("link", name="Download update").first.get_attribute("href")
+    assert link.endswith("ribbon-chrome.zip"), link
+    c.js("chrome.storage.local.get('status').then((s) => { const x = {...s.status}; delete x.update; "
+         "return chrome.storage.local.set({status: x}); })")
+
+
 def test_8_disconnected_on_the_server(world):
     s, c, f = world
     import urllib.request

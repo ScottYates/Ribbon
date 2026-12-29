@@ -1,4 +1,4 @@
-import { ago, ask, clock, describe, ext, folderPicker, h, icon, plural, summary } from "./common.js";
+import { ago, ask, clock, describe, ext, folderPicker, h, icon, plural, summary, updateBanner } from "./common.js";
 
 const app = document.querySelector("#app");
 let v, step = null, flash = "", working = null;
@@ -84,6 +84,7 @@ function draw() {
 
   app.replaceChildren(top(),
     h("div", { class: "body" },
+      updateBanner(v.status.update),
       v.status.error && !working && !["offline"].includes(v.status.code) && h("div", { class: "note bad small" }, v.status.error,
         v.status.code === "unpaired" && h("div", { style: { "margin-top": "4px" } }, button("Connect again", () => openPage("#connect"), "main"))),
       hold && holdCard(),

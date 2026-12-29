@@ -1,4 +1,4 @@
-import { ago, ask, clock, describe, ext, folderPicker, h, plural, summary } from "./common.js";
+import { ago, ask, clock, describe, ext, folderPicker, h, plural, summary, updateBanner } from "./common.js";
 
 const app = document.querySelector("#app");
 let v, message = null, busy = "", step = null, relink = location.hash === "#connect";
@@ -83,7 +83,7 @@ function settings() {
     [1, 5, 15, 30, 60].map((m) => h("option", { value: String(m), selected: m === prefs.minutes }, plural(m, "minute"))));
   return [
     band(config.name, `Connected to ${new URL(config.server).host} as ${config.user}. ${status.lastSync ? `Last synced ${ago(status.lastSync)}.` : ""}`),
-    h("div", { class: "wrap" }, notice(), step && confirmation(),
+    h("div", { class: "wrap" }, notice(), updateBanner(status.update), step && confirmation(),
       h("section", {}, h("h2", {}, "Sync now"), h("div", { class: "row" },
         button("Merge now", () => act("Merging", () => run("merge"), (r) => `${summary(r)}.`), "main"),
         button("Upload to server", () => prepare("upload")), button("Download from server", () => prepare("download")))),
