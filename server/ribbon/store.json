@@ -1,0 +1,5 @@
+{
+  "_comment": "Chrome Web Store (and later Firefox) install links. Set chrome to the store URL after publishing, then release. The admin page then shows an Add to Chrome button.",
+  "chrome": "",
+  "firefox": ""
+}

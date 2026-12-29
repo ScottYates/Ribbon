@@ -147,11 +147,18 @@ function pairing(done) {
   const code = h("div", {}, h("button", { class: "btn main", type: "button", onclick: make }, "Create a pairing link"));
   const files = h("div", { class: "row", style: { "margin-top": "10px" } });
   box.append(
-    h("li", {}, h("div", {}, h("strong", {}, "Install the extension"), h("p", { class: "muted small" }, "Chrome, Edge and Brave: unzip the file, open the extensions page, turn on Developer mode and choose “Load unpacked”. Firefox: open the .xpi file."), files)),
+    h("li", {}, h("div", {}, h("strong", {}, "Install the extension"), h("p", { class: "muted small" }, "Chrome: use Add to Chrome if it is shown. Otherwise, in Chrome, Edge or Brave, unzip the file, open the extensions page, turn on Developer mode and choose “Load unpacked”. Firefox: open the .xpi file."), files)),
     h("li", {}, h("div", {}, h("strong", {}, "Create a pairing link and paste it into the extension"), h("p", { class: "muted small", style: { "margin-bottom": "10px" } }, "It works once, for ten minutes."), code)));
-  api("extensions").then((x) => files.append(...["chrome", "firefox"].map((b) => x[b]
-    ? h("a", { class: "btn", href: `extensions/${x[b]}`, download: true }, icon("down"), `${BROWSERS[b]} extension`)
-    : h("span", { class: "muted small" }, `The ${BROWSERS[b]} file is not on this server.`)))).catch(() => {});
+  api("extensions").then((x) => {
+    const button = (b) => {
+      if (b === "chrome" && x.store.chrome)
+        return h("a", { class: "btn main", href: x.store.chrome, target: "_blank", rel: "noreferrer" }, icon("down"), "Add to Chrome");
+      return x.files[b]
+        ? h("a", { class: "btn", href: `extensions/${x.files[b]}`, download: true }, icon("down"), `${BROWSERS[b]} extension`)
+        : h("span", { class: "muted small" }, `The ${BROWSERS[b]} file is not on this server.`);
+    };
+    files.append(button("chrome"), button("firefox"));
+  }).catch(() => {});
   async function make(e) {
     const known = new Set(info.devices.map((d) => d.id));
     const p = await run(e?.currentTarget, () => api("pair", {}));

@@ -90,3 +90,10 @@ def test_bad_bodies(app, web):
     for payload in ("nope", "[]", '{"cursor":"x"}'):
         r = a.c.post("/api/v1/sync", data=payload, headers={**a.h, "Content-Type": "application/json"})
         assert r.status_code in (400, 409)
+
+
+def test_extensions_endpoint_reports_files_and_store(web):
+    r = web.get("extensions")
+    assert set(r) == {"files", "store"}
+    # store.json ships with empty values, which are filtered out.
+    assert r["store"] == {}

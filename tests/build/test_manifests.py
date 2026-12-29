@@ -49,3 +49,15 @@ def test_updates_json_matches_the_committed_xpi():
     assert entry["applications"]["gecko"]["strict_min_version"] == g["strict_min_version"]
     xpi = (ROOT / "server/extensions/ribbon-firefox.xpi").read_bytes()
     assert entry["update_hash"] == "sha256:" + hashlib.sha256(xpi).hexdigest(), "run python3 catalog/build.py"
+
+
+def test_webstore_build_is_clean_for_review():
+    w = build_module().WEBSTORE
+    # The store assigns the id and updates the extension, so neither belongs here.
+    assert "key" not in w
+    assert "host_permissions" not in w
+    assert w["manifest_version"] == 3
+    assert {"bookmarks", "storage", "alarms"}.issubset(set(w["permissions"]))
+    # It must still be able to reach the user's chosen server.
+    assert "https://*/*" in w["optional_host_permissions"]
+    assert w.get("action") and w.get("options_ui") and w.get("content_security_policy")

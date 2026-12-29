@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC, OUT, DIST = ROOT / "extension/src", ROOT / "build", ROOT / "server/extensions"
+STORE = ROOT / "extension/store"
 STATIC = ROOT / "server/ribbon/static"
 VERSION = json.loads((ROOT / "extension/package.json").read_text())["version"]
 REPO = "ScottYates/Ribbon"
@@ -45,23 +46,34 @@ MANIFESTS = {
 }
 
 
+# The Chrome Web Store assigns the id and updates the extension itself, so the
+# store build drops the id-pinning key and the GitHub update-check permission.
+WEBSTORE = {k: v for k, v in MANIFESTS["chrome"].items() if k not in ("key", "host_permissions")}
+
+
+def zip_build(name, manifest, package):
+    target = OUT / name
+    shutil.rmtree(target, ignore_errors=True)
+    shutil.copytree(SRC, target)
+    for shared in ("theme.css", "ui.js"):
+        shutil.copy(STATIC / shared, target / shared)
+    shutil.copytree(STATIC / "fonts", target / "fonts")
+    (target / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    package.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(package, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in sorted(p for p in target.rglob("*") if p.is_file()):
+            info = zipfile.ZipInfo(str(f.relative_to(target)), (2026, 1, 1, 0, 0, 0))
+            info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
+            z.writestr(info, f.read_bytes())
+    print(package.relative_to(ROOT), package.stat().st_size)
+
+
 def build():
     DIST.mkdir(parents=True, exist_ok=True)
     for name, manifest in MANIFESTS.items():
-        target = OUT / name
-        shutil.rmtree(target, ignore_errors=True)
-        shutil.copytree(SRC, target)
-        for shared in ("theme.css", "ui.js"):
-            shutil.copy(STATIC / shared, target / shared)
-        shutil.copytree(STATIC / "fonts", target / "fonts")
-        (target / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
-        package = DIST / f"ribbon-{name}.{'xpi' if name == 'firefox' else 'zip'}"
-        with zipfile.ZipFile(package, "w", zipfile.ZIP_DEFLATED) as z:
-            for f in sorted(p for p in target.rglob("*") if p.is_file()):
-                info = zipfile.ZipInfo(str(f.relative_to(target)), (2026, 1, 1, 0, 0, 0))
-                info.compress_type, info.external_attr = zipfile.ZIP_DEFLATED, 0o644 << 16
-                z.writestr(info, f.read_bytes())
-        print(package.relative_to(ROOT), package.stat().st_size)
+        zip_build(name, manifest, DIST / f"ribbon-{name}.{'xpi' if name == 'firefox' else 'zip'}")
+    # Upload artifact for the Chrome Web Store (not served to users).
+    zip_build("chrome-webstore", WEBSTORE, STORE / "ribbon-chrome-webstore.zip")
 
 
 if __name__ == "__main__":

@@ -496,8 +496,17 @@ def create_app(db_path=None, admin=None, dev_user=None, ext_dir=None):
     @app.get("/web/extensions")
     @web_route
     def web_extensions():
-        return jsonify({n.split(".")[0].split("-")[1]: n for n in
-                        (p.name for p in sorted(ext_dir.glob("ribbon-*")) if p.is_file())})
+        files = {p.name.split(".")[0].split("-")[1]: p.name for p in sorted(ext_dir.glob("ribbon-*"))
+                 if p.is_file() and "webstore" not in p.name}
+        store = {}
+        store_file = HERE / "store.json"
+        if store_file.exists():
+            try:
+                store = {k: v for k, v in json.loads(store_file.read_text()).items()
+                         if k in ("chrome", "firefox") and isinstance(v, str) and v.strip()}
+            except ValueError:
+                pass
+        return jsonify(files=files, store=store)
 
     @app.get("/extensions/<name>")
     def extension_file(name):

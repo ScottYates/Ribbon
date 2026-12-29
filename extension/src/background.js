@@ -116,6 +116,9 @@ async function automatic(why) {
 async function checkForExtensionUpdate() {
   if (isFirefox) return;
   try {
+    // A Web Store install updates itself; only an unpacked (developer) load needs this.
+    const self = await ext.management?.getSelf?.();
+    if (self && self.installType !== "development") { await setStatus({ update: null }); return; }
     const r = await fetch(UPDATES_URL, { cache: "no-cache", credentials: "omit", signal: AbortSignal.timeout(20_000) });
     if (!r.ok) return;
     const latest = latestVersion(await r.json(), ADDON_ID);

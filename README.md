@@ -35,7 +35,7 @@ YunoHost only accepts addresses that end in `_ynh`, so use the full address with
 
 Open the app from the YunoHost portal, go to **Browsers** and choose **Connect a browser**. The page has the extension files and a pairing link that works once, for ten minutes.
 
-**Chrome, Edge, Brave:** unzip the file into a folder you will keep, open `chrome://extensions`, turn on Developer mode, choose *Load unpacked* and select the folder.
+**Chrome, Edge, Brave:** once the extension is published to the Chrome Web Store (unlisted), the Browsers page shows an **Add to Chrome** button for a one-click install that also auto-updates. See `extension/store/SUBMIT.md` for publishing, then put the store link in `server/ribbon/store.json` and run `./release.sh`. Until then, unzip the file into a folder you will keep, open `chrome://extensions`, turn on Developer mode, choose *Load unpacked* and select the folder.
 
 **Firefox:** regular Firefox only keeps extensions signed by Mozilla. Signing is free and does not list the extension publicly. Do it once per version:
 
